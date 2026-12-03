@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.10.3-beta1 - 2026-12-03
+- Fixed: the quest card no longer says "You are there" after you switch to a quest with no map data or clear the arrow.
+
 ## v0.10.2-beta1 - 2026-11-28
 - Abandoning the quest the arrow is guiding to now clears the arrow and its guide card.
 
