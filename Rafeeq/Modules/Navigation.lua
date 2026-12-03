@@ -134,8 +134,10 @@ function Nav:ApplyWorldMarkerSetting()
     if ns.db.worldMarker then syncWaypoint() else clearWaypoint() end
 end
 
+local lastDistance -- yards to the target from the last tick; nil when there is no direction
+
 function Nav:SetPoint(map, x, y, text)
-    arrivedKey = nil
+    arrivedKey, lastDistance = nil, nil
     target = { mode = "point", map = map, x = x, y = y, label = text }
     sendMapWise()
     syncWaypoint()
@@ -144,7 +146,7 @@ function Nav:SetPoint(map, x, y, text)
 end
 
 function Nav:SetQuest(questID)
-    arrivedKey = nil
+    arrivedKey, lastDistance = nil, nil
     target = { mode = "quest", questID = questID }
     if ns.char then ns.char.cardQuest, ns.char.cardClosed = questID, false end
     self:Recompute()
@@ -165,7 +167,6 @@ end
 
 function Nav:Target() return target end
 
-local lastDistance
 function Nav:Distance() return lastDistance end
 
 function Nav:Recompute()
@@ -323,6 +324,7 @@ function Nav:Tick()
     label:SetText(target.label or "")
     local function noDirection(textKey)
         -- never leave a turn hint on screen when there is no direction to give
+        lastDistance = nil -- nor a distance from the previous target (the card reads it)
         arrow:Hide()
         dist:SetText("--")
         if textKey then
