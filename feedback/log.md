@@ -152,3 +152,24 @@ Tests: 38/38 with QuestieDB, 38/38 without (1 scenario added today). Latest rele
 - **Upstream** - QuestieDB 593e1d5: contract 5, `RequireContract(4)` passes. No Forever API change
   notes after 1.60.1.
 - **Housekeeping** - branch deletion blocked by the proxy: `fix/abandon-clears-arrow` can be deleted by hand.
+
+## 2026-12-03
+
+Tests: 39/39 with QuestieDB, 39/39 without (1 scenario added today). Latest release: v0.10.3-beta1.
+
+- **QA (new scenario)** - `standing in a quest area, then a dungeon or a no-data quest: the card stops
+  saying 'you are there'` - bug - `Rafeeq/Modules/Navigation.lua`: `Nav:Clear` reset `lastDistance`
+  before the local was declared (wrote a global, never cleared the real one), and a target with no
+  direction (quest without QuestieDB points) kept the previous target's distance, so the guide card said
+  "You are there" for a quest the player was not near. Fixed: local declared first; reset on
+  SetQuest/SetPoint/Clear and when there is no direction.
+  [PR #10](https://github.com/hmr99/RafeeqAddon/pull/10), shipped in
+  [v0.10.3-beta1](https://github.com/hmr99/RafeeqAddon/releases/tag/v0.10.3-beta1) (CurseForge HTTP 200, file 9983470).
+- **QA (static review)** - `Navigation.lua`: no new globals (the stray global assignment is gone), no
+  protected or combat-time calls.
+- **GitHub issues** - none open, no new comments.
+- **CurseForge comments** - page could not be read (fetch permission not answered); nothing triaged.
+- **Upstream** - QuestieDB e185058 (1.1.10): contract 5, min supported 1, `RequireContract(4)` passes.
+  No Forever API change notes after 1.60.1; Forever is reducing addon-driven layer hopping (news
+  2026-11-23) - Rafeeq does not touch layers, no impact.
+- **Housekeeping** - branch deletion blocked by the proxy: `fix/stale-arrow-distance` can be deleted by hand.
