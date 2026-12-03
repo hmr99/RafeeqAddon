@@ -1120,6 +1120,48 @@ scenario("abandon the tracked quest: arrow, card and pins let go of it", functio
     W.fire("QUEST_LOG_UPDATE") W.advance(0.5)
 end)
 
+scenario("standing in a quest area, then a dungeon or a no-data quest: the card stops saying 'you are there'", function()
+    -- A player reaches quest 7's kill area (card: "You are there"), then zones into a dungeon,
+    -- and later switches the arrow to a quest QuestieDB has no points for.
+    if not qdbLoaded then return end
+    local saved = { map = W.map, px = W.px, py = W.py, log = W.log }
+    local function cardText() return RafeeqGuide and RafeeqGuide:IsShown() and textOf(RafeeqGuide) or "" end
+    SlashCmdList.RAFEEQ("en")
+    W.map, W.px, W.py = 1429, 0.48, 0.42
+    W.log = { { questID = 7, title = "Kobold Camp Cleanup", level = 2, objectives = { { text = "Kobold Vermin slain: 4/10", finished = false } } } }
+    W.fire("QUEST_LOG_UPDATE")
+    ns.Nav:SetQuest(7) W.advance(1)
+    local p = ns.Data:Nearest(ns.Nav:QuestPoints(7))
+    W.px, W.py = p.x / 100 + 0.002, p.y / 100
+    W.advance(2.5)
+    check(cardText():find("You are there", 1, true), "setup: card has no in-area line")
+    -- into a dungeon: no map position any more
+    W.inInstance, W.instance, W.map = true, true, 291
+    W.fire("PLAYER_ENTERING_WORLD") W.fire("ZONE_CHANGED_NEW_AREA") W.advance(2.5)
+    W.fire("QUEST_LOG_UPDATE") W.advance(0.5)
+    check(textOf(RafeeqArrow):find(ns.L("NAV_NO_POSITION"), 1, true), "setup: arrow does not say position unknown")
+    check(ns.Nav:Distance() == nil, "arrow still reports a distance inside the dungeon: " .. tostring(ns.Nav:Distance()))
+    check(not cardText():find("You are there", 1, true), "card still says 'You are there' inside the dungeon")
+    -- back out, then switch the arrow to a quest with no spawn data
+    W.inInstance, W.instance, W.map = false, false, 1429
+    W.fire("PLAYER_ENTERING_WORLD") W.fire("ZONE_CHANGED_NEW_AREA") W.advance(2.5)
+    check(cardText():find("You are there", 1, true), "in-area line did not come back outside")
+    W.log[2] = { questID = 999999, title = "Unknown Forever quest", level = 2, objectives = {} }
+    W.fire("QUEST_LOG_UPDATE")
+    ns.Nav:SetQuest(999999) W.advance(0.05)
+    W.fire("QUEST_LOG_UPDATE") W.advance(2.5)
+    check(ns.Nav:Distance() == nil, "no-data quest inherited the old distance: " .. tostring(ns.Nav:Distance()))
+    check(not cardText():find("You are there", 1, true), "card says 'You are there' for a quest with no data")
+    -- Clear really forgets the distance
+    ns.Nav:SetQuest(7) W.advance(2.5)
+    ns.Nav:Clear()
+    check(ns.Nav:Distance() == nil, "Nav:Clear kept the last distance")
+    ns.Guide:Close()
+    W.map, W.px, W.py, W.log = saved.map, saved.px, saved.py, saved.log
+    W.fire("QUEST_LOG_UPDATE") W.advance(0.5)
+    SlashCmdList.RAFEEQ("ar")
+end)
+
 scenario("leaked globals (end of session)", function()
     for k in pairs(_G) do
         if not before[k] and not ALLOWED_GLOBALS[k] then check(false, "unexpected global: " .. tostring(k)) end
