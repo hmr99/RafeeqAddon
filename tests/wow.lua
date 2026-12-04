@@ -319,7 +319,7 @@ end
 QuestDifficultyColors = { trivial = { r = 0.5, g = 0.5, b = 0.5 } }
 
 -- quest dialogs
-function QuestGetAutoAccept() return false end
+function QuestGetAutoAccept() return W.autoAcceptQuest == true end
 function AcceptQuest() W.accepted[#W.accepted + 1] = W.dialogQuest or true end
 function ConfirmAcceptQuest() W.accepted[#W.accepted + 1] = "confirm" end
 function IsQuestCompletable() return W.completable ~= false end
@@ -327,6 +327,17 @@ function CompleteQuest() W.completeClicked = true end
 function GetNumQuestChoices() return W.questChoices end
 function GetQuestMoneyToGet() return W.questMoney end
 function GetQuestReward(c) W.turnedIn[#W.turnedIn + 1] = c end
+-- old-style quest greeting window (NPCs with several quests and no gossip text)
+function GetNumActiveQuests() return W.greeting and #W.greeting.active or 0 end
+function GetActiveTitle(i) local q = W.greeting.active[i] return q.title, q.isComplete end
+function GetNumAvailableQuests() return W.greeting and #W.greeting.available or 0 end
+function GetAvailableQuestInfo(i)
+    local q = W.greeting.available[i]
+    return q.isTrivial, 0, false, false, q.questID
+end
+function SelectActiveQuest(i) W.greetingPicked = { "active", i } end
+function SelectAvailableQuest(i) W.greetingPicked = { "available", i } end
+function AcknowledgeAutoAcceptQuest() W.accepted[#W.accepted + 1] = "auto" end
 C_GossipInfo = {
     GetActiveQuests = function() return W.gossip and W.gossip.active or {} end,
     GetAvailableQuests = function() return W.gossip and W.gossip.available or {} end,

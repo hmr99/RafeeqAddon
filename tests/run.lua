@@ -1162,6 +1162,42 @@ scenario("standing in a quest area, then a dungeon or a no-data quest: the card 
     SlashCmdList.RAFEEQ("ar")
 end)
 
+scenario("old-style quest greeting, escort confirm, auto-accept quests, unfinished turn-in", function()
+    local db = RafeeqDB
+    local wasAccept, wasTurnIn = db.autoAccept, db.autoTurnIn
+    -- greeting: one unfinished and one finished quest to hand in, plus offers
+    W.greeting = { active = { { title = "Not yet", isComplete = false }, { title = "Done", isComplete = true } },
+        available = { { questID = 70, isTrivial = true }, { questID = 71, isTrivial = false } } }
+    W.greetingPicked = nil W.fire("QUEST_GREETING")
+    check(W.greetingPicked and W.greetingPicked[1] == "active" and W.greetingPicked[2] == 2,
+        "greeting: did not pick the finished quest to hand in")
+    W.greeting.active = { { title = "Not yet", isComplete = false } }
+    W.greetingPicked = nil W.fire("QUEST_GREETING")
+    check(W.greetingPicked and W.greetingPicked[1] == "available" and W.greetingPicked[2] == 2,
+        "greeting: did not skip the grey quest and take the next offer")
+    W.shift = true W.greetingPicked = nil W.fire("QUEST_GREETING") W.shift = false
+    check(W.greetingPicked == nil, "greeting: shift did not pause automation")
+    db.autoAccept, db.autoTurnIn = false, false
+    W.greeting.active = { { title = "Done", isComplete = true } }
+    W.greetingPicked = nil W.fire("QUEST_GREETING")
+    check(W.greetingPicked == nil, "greeting: acted with auto accept and auto turn-in off")
+    db.autoAccept, db.autoTurnIn = wasAccept, wasTurnIn
+    -- escort started by a party member: confirm popup
+    local n = #W.accepted
+    W.fire("QUEST_ACCEPT_CONFIRM", "Escortbuddy", "Help me home")
+    check(W.accepted[n + 1] == "confirm", "escort confirm not accepted")
+    -- quests the server auto-accepts only need acknowledging, not AcceptQuest
+    W.autoAcceptQuest = true n = #W.accepted W.fire("QUEST_DETAIL")
+    check(W.accepted[n + 1] == "auto" and #W.accepted == n + 1, "auto-accept quest not acknowledged once")
+    W.autoAcceptQuest = false
+    -- progress window for a quest that is not done yet: never press Complete
+    W.completable = false W.completeClicked = nil W.fire("QUEST_PROGRESS")
+    check(not W.completeClicked, "pressed Complete on an unfinished quest")
+    W.completable = true W.fire("QUEST_PROGRESS")
+    check(W.completeClicked, "did not press Complete on a finished quest")
+    W.greeting = nil
+end)
+
 scenario("leaked globals (end of session)", function()
     for k in pairs(_G) do
         if not before[k] and not ALLOWED_GLOBALS[k] then check(false, "unexpected global: " .. tostring(k)) end
