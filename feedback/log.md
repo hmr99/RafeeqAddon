@@ -173,3 +173,20 @@ Tests: 39/39 with QuestieDB, 39/39 without (1 scenario added today). Latest rele
   No Forever API change notes after 1.60.1; Forever is reducing addon-driven layer hopping (news
   2026-11-23) - Rafeeq does not touch layers, no impact.
 - **Housekeeping** - branch deletion blocked by the proxy: `fix/stale-arrow-distance` can be deleted by hand.
+
+## 2026-12-04
+
+Tests: 40/40 with QuestieDB, 40/40 without (1 scenario added today). Latest release: v0.10.3-beta1 (no release today).
+
+- **QA (new scenario)** - `old-style quest greeting, escort confirm, auto-accept quests, unfinished turn-in`
+  (QUEST_GREETING window: hand in the finished quest, skip grey offers, shift pause, options off;
+  escort QUEST_ACCEPT_CONFIRM; server auto-accept quests; progress window of an unfinished quest) -
+  no bug, Automation behaves correctly. Emulator now models the greeting API and `QuestGetAutoAccept`.
+  [PR #11](https://github.com/hmr99/RafeeqAddon/pull/11) (test-only, merged).
+- **QA (static review)** - `Automation.lua`: no globals, no protected or combat-time calls, optional
+  APIs guarded. No addon code changed since v0.10.3-beta1.
+- **GitHub issues** - none open, no new comments.
+- **CurseForge comments** - page could not be read (fetch permission not answered); nothing triaged.
+- **Upstream** - QuestieDB 925c72f (1.1.10, waypoint zone hitch fix): contract 5, `RequireContract(4)`
+  passes, both runs green. No Forever API change notes after 1.60.1.
+- **Housekeeping** - branch deletion blocked by the proxy: `test/quest-greeting` can be deleted by hand.
