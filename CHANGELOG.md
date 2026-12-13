@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.10.4-beta1 - 2026-12-13
+- Arrow: no more 'off course' alerts while on a flight path or running back as a ghost
+- Arrow: flying over a quest area no longer uses up the arrival alert you get when you really get there
+
 ## v0.10.3-beta1 - 2026-12-03
 - Fixed: the quest card no longer says "You are there" after you switch to a quest with no map data or clear the arrow.
 
