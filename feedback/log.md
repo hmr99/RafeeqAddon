@@ -190,3 +190,27 @@ Tests: 40/40 with QuestieDB, 40/40 without (1 scenario added today). Latest rele
 - **Upstream** - QuestieDB 925c72f (1.1.10, waypoint zone hitch fix): contract 5, `RequireContract(4)`
   passes, both runs green. No Forever API change notes after 1.60.1.
 - **Housekeeping** - branch deletion blocked by the proxy: `test/quest-greeting` can be deleted by hand.
+
+## 2026-12-13
+
+Tests: 41/41 with QuestieDB, 41/41 without (1 scenario added today). Latest release: v0.10.4-beta1.
+
+- **QA (new scenario)** - `flight path and ghost run: no drift nagging, arrival kept for when you can act`
+  (flight path whose route bends away from the target; dying and running back as a ghost) - bug -
+  `Rafeeq/Modules/Navigation.lua`: the drift alert (sound + banner) fired every 6 s for the whole
+  flight and during the ghost run, and flying over the target spent the one arrival alert (and cleared
+  a point target). Fixed: no drift alert, arrival alert or point auto-clear while `UnitOnTaxi` or
+  `UnitIsDeadOrGhost`. Emulator now models taxi, death and ghost.
+  [PR #12](https://github.com/hmr99/RafeeqAddon/pull/12), shipped in
+  [v0.10.4-beta1](https://github.com/hmr99/RafeeqAddon/releases/tag/v0.10.4-beta1) (CurseForge HTTP 200, file 10268050).
+- **QA (static review)** - `Navigation.lua`: new APIs guarded, player-only booleans (not secret), no
+  globals, no protected or combat-time calls.
+- **GitHub issues** - none open, no new comments.
+- **CurseForge comments** - page could not be read (fetch permission not answered); nothing triaged.
+- **Upstream** - QuestieDB 1fe38c7 (1.1.14): **contract 6** adds `GetLibQuestieDB(contract, addonName)`
+  and deprecates the `LibQuestieDB` global, `RequireContract` and the `QuestDB`/`NpcDB`/`ItemDB`/`ObjectDB`
+  shorthands for addon use. The chat warning (`deprecateLibQuestieDBGlobal`) is still off, the global
+  serves the contract 5 view, `RequireContract(4)` passes, both runs green. Rafeeq reads all of these in
+  `Core/Data.lua` and `Core/Core.lua`: migration proposed to Humaid (no change shipped). No Forever API
+  change notes after 1.60.1.
+- **Housekeeping** - branch deletion blocked by the proxy: `fix/taxi-ghost-alerts` can be deleted by hand.
