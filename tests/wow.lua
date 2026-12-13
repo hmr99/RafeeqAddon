@@ -255,6 +255,10 @@ function UnitXPMax() return W.xpMax end
 function UnitClass() return W.class:sub(1, 1) .. W.class:sub(2):lower(), W.class, 1 end
 function UnitRace() return W.race, W.race, W.raceId end
 function UnitFactionGroup() return W.faction end
+-- flight paths and death (real API: booleans for "player"; other units are not modelled)
+function UnitOnTaxi(unit) return unit == "player" and W.taxi == true end
+function UnitIsDeadOrGhost(unit) return unit == "player" and (W.dead == true or W.ghost == true) end
+function UnitIsGhost(unit) return unit == "player" and W.ghost == true end
 W.plates = {}   -- [unit] = { name=, secret=bool }
 function UnitName(unit)
     local p = unit and W.plates[unit]
@@ -475,7 +479,8 @@ for e in ([[ADDON_LOADED PLAYER_LOGIN PLAYER_ENTERING_WORLD QUEST_LOG_UPDATE QUE
 UNIT_QUEST_LOG_CHANGED QUEST_TURNED_IN QUEST_ACCEPTED QUEST_REMOVED PLAYER_LEVEL_UP PLAYER_XP_UPDATE
 GOSSIP_SHOW QUEST_GREETING QUEST_DETAIL QUEST_ACCEPT_CONFIRM QUEST_PROGRESS QUEST_COMPLETE MERCHANT_SHOW
 MERCHANT_CLOSED LEARNED_SPELL_IN_TAB LEARNED_SPELL_IN_SKILL_LINE PLAYER_REGEN_ENABLED PLAYER_REGEN_DISABLED
-ZONE_CHANGED_NEW_AREA ZONE_CHANGED SPELLS_CHANGED NAME_PLATE_UNIT_ADDED NAME_PLATE_UNIT_REMOVED]]):gmatch("%S+") do W.knownEvents[e] = true end
+ZONE_CHANGED_NEW_AREA ZONE_CHANGED SPELLS_CHANGED NAME_PLATE_UNIT_ADDED NAME_PLATE_UNIT_REMOVED
+PLAYER_DEAD PLAYER_ALIVE PLAYER_UNGHOST]]):gmatch("%S+") do W.knownEvents[e] = true end
 
 function W.fire(event, ...)
     if not W.knownEvents[event] then error("test fired unknown event " .. event) end

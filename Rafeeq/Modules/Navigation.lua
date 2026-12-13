@@ -299,6 +299,14 @@ local function isMoving()
     return IsPlayerMoving and IsPlayerMoving() or false
 end
 
+-- On a flight path or dead/ghost the player cannot walk to the target: no drift nagging, and
+-- passing through the area does not count as arriving (that alert is saved for the real arrival).
+local function cannotSteer()
+    if UnitOnTaxi and UnitOnTaxi("player") then return true end
+    if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return true end
+    return false
+end
+
 local driftSince, lastDriftAlert = nil, -99
 
 local recomputeTimer, diamondTimer = 0, 0
@@ -380,12 +388,14 @@ function Nav:Tick()
         hint:Hide()
     end
 
+    local passenger = cannotSteer()
+
     -- arrival alert: once per target point
     local key = ("%s:%.1f:%.1f"):format(target.map, target.x, target.y)
     local arriveAt = target.mode == "quest" and (ns.db.areaYards or 40) or (ns.db.arrivalYards or 30)
     -- in quest mode the nearest spawn keeps changing inside the area: announce the quest once
     if target.mode == "quest" then key = "q" .. tostring(target.questID) end
-    if ns.db.arrivalAlert and d <= arriveAt and arrivedKey ~= key then
+    if ns.db.arrivalAlert and not passenger and d <= arriveAt and arrivedKey ~= key then
         arrivedKey = key
         playAlert("arrive")
         showBanner(target.mode == "quest" and "NAV_ARRIVED_QUEST" or "NAV_ARRIVED", 0.3, 1, 0.4)
@@ -393,7 +403,7 @@ function Nav:Tick()
 
     -- drift alert: running for 2s+ while the target is more than ~60 degrees off
     local now = GetTime()
-    if ns.db.driftAlert and not guiding and rel and not inArea and d > (ns.db.arrivalYards or 30) and isMoving() and math.abs(rel) > 1.05 then
+    if ns.db.driftAlert and not guiding and not passenger and rel and not inArea and d > (ns.db.arrivalYards or 30) and isMoving() and math.abs(rel) > 1.05 then
         driftSince = driftSince or now
         if now - driftSince > 2 and now - lastDriftAlert > 6 then
             lastDriftAlert = now
@@ -404,7 +414,7 @@ function Nav:Tick()
         driftSince = nil
     end
 
-    if target.mode == "point" and d < 8 then self:Clear() end
+    if target.mode == "point" and d < 8 and not passenger then self:Clear() end
 end
 
 function Nav:Show()
