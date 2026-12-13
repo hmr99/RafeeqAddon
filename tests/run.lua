@@ -1198,6 +1198,45 @@ scenario("old-style quest greeting, escort confirm, auto-accept quests, unfinish
     W.greeting = nil
 end)
 
+scenario("flight path and ghost run: no drift nagging, arrival kept for when you can act", function()
+    -- A player takes a flight path whose route bends away from the quest, and later dies and runs
+    -- back to the corpse as a ghost. Neither time can they steer toward the quest, so the drift
+    -- alert must stay quiet; flying over (or ghost-walking through) the quest area must not use up
+    -- the one arrival alert they get when they really get there.
+    W.map, W.px, W.py, W.facing, W.speed = 1429, 0.48, 0.42, math.pi / 2, 0
+    local function count(id)
+        local n = 0
+        for _, s in ipairs(W.sounds) do if s == id then n = n + 1 end end
+        return n
+    end
+    ns.Nav:SetPoint(1429, 48, 30, "north") W.advance(0.2)
+    -- on the gryphon, flying west for a whole minute with the target to the north
+    W.sounds = {} W.taxi, W.speed = true, 30
+    W.advance(60)
+    check(count(846) == 0, "drift alert played " .. count(846) .. " times during a flight path")
+    check(not RafeeqNavBanner:IsShown(), "drift banner shown during a flight path")
+    -- the route passes over the flag (within arrival range), then lands just short of it
+    W.py, W.facing = 0.305, 0 W.advance(0.5)
+    check(count(8960) == 0, "arrival alert fired while flying over the point on a flight path")
+    W.py = 0.33 W.advance(0.5)
+    W.taxi, W.speed = false, 0 W.advance(0.5)
+    W.speed = 7 W.py = 0.31 W.advance(0.5)
+    check(count(8960) == 1, "no arrival alert when the player really reached the point after landing")
+    W.advance(4)
+    -- quest target, then die and run west to the corpse as a ghost
+    ns.Nav:SetPoint(1429, 48, 20, "far north") W.advance(0.2)
+    W.sounds = {} W.dead = true W.advance(1) W.dead, W.ghost = false, true
+    W.facing, W.speed = math.pi / 2, 7
+    W.advance(20)
+    check(count(846) == 0, "drift alert played while running back as a ghost")
+    W.ghost = false W.fire("PLAYER_UNGHOST") W.fire("PLAYER_ALIVE")
+    -- alive again and running the wrong way: the alert is back
+    W.advance(3)
+    check(count(846) >= 1, "drift alert did not come back after resurrecting")
+    W.speed, W.facing, W.px, W.py, W.taxi, W.dead, W.ghost = 0, 0, 0.48, 0.42, false, false, false
+    ns.Nav:Clear() W.advance(4)
+end)
+
 scenario("leaked globals (end of session)", function()
     for k in pairs(_G) do
         if not before[k] and not ALLOWED_GLOBALS[k] then check(false, "unexpected global: " .. tostring(k)) end
