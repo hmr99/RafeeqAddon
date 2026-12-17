@@ -214,3 +214,28 @@ Tests: 41/41 with QuestieDB, 41/41 without (1 scenario added today). Latest rele
   `Core/Data.lua` and `Core/Core.lua`: migration proposed to Humaid (no change shipped). No Forever API
   change notes after 1.60.1.
 - **Housekeeping** - branch deletion blocked by the proxy: `fix/taxi-ghost-alerts` can be deleted by hand.
+
+## 2026-12-17
+
+Tests: 42/42 with QuestieDB, 42/42 without (1 scenario added today). Latest release: v0.10.5-beta1.
+
+- **QA (new scenario)** - `quests whose log text is not the mob's name: arrow, pins, card and marks still work`
+  (quests 877, 2681, 5561) - bug - `Rafeeq/Core/Data.lua`, `Navigation.lua`, `Guide.lua`, `Nameplates.lua`:
+  objectives were matched to the quest log by mob/item/object name only, so quests with their own wording
+  (37 in today's Forever data) or a kill-credit group (20) could get "no data" on the arrow, no pins, no
+  card progress, and marks on finished mobs. Fixed with one shared matcher, `Data:MatchObjectives`;
+  every mob of a group is now marked.
+  [PR #13](https://github.com/hmr99/RafeeqAddon/pull/13), shipped in
+  [v0.10.5-beta1](https://github.com/hmr99/RafeeqAddon/releases/tag/v0.10.5-beta1) (CurseForge HTTP 200, file 10373204).
+- **QA (static review)** - changed files: no new globals, no protected or combat-time calls; only quest log
+  text is read, no unit values.
+- **Idea (QA)** - exploration quests ("Scout through the Fargodeep Mine"): 166 quests have a `triggerEnd`
+  location in QuestieDB that Rafeeq does not read, so the arrow has nowhere to point. Impact high, effort S.
+  Recommended; waiting for Humaid.
+- **GitHub issues** - none open, no new comments.
+- **CurseForge comments** - page could not be read (fetch permission not answered); nothing triaged.
+- **Upstream** - QuestieDB 766b8de: **contract 7** (adds a subscription to correction changes). Min supported
+  is still 1, `RequireContract(4)` passes, the `LibQuestieDB` global warning is still off, both runs green.
+  Migration to `GetLibQuestieDB` still waiting for Humaid. No Forever API change page after 1.60.1
+  (1.60.2 is listed but has no page yet).
+- **Housekeeping** - branch deletion blocked by the proxy: `fix/custom-objective-text` can be deleted by hand.
