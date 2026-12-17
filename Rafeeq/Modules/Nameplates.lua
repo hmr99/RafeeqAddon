@@ -47,13 +47,9 @@ local function live(questID)
     return out
 end
 
-local function progressFor(name, objs)
-    local n = name and name:lower()
-    for _, o in ipairs(objs) do
-        if n and o.text:lower():find(n, 1, true) then
-            return o.finished, o.text:match("(%d+%s*/%s*%d+)%s*$")
-        end
-    end
+local function progressFor(line)
+    if not line then return end
+    return line.finished, line.text and line.text:match("(%d+%s*/%s*%d+)%s*$")
 end
 
 local function put(map, name, kind, progress)
@@ -74,12 +70,16 @@ function Plates:Rebuild()
                 local who = Data:FinisherName(e.questID)
                 put(wanted, who, "finish")
             else
-                local objs = live(e.questID)
+                local matched = Data:MatchObjectives(e.questID, live(e.questID))
                 for _, obj in ipairs(Data:QuestObjectives(e.questID)) do
-                    local done, prog = progressFor(obj.name, objs)
+                    local done, prog = progressFor(matched[obj])
                     if not done then
                         if obj.kind == "kill" then
                             put(wanted, obj.name, "kill", prog)
+                            -- kill-credit group: any of these mobs counts
+                            for _, npc in ipairs(obj.npcs or {}) do
+                                put(wanted, Data:NpcName(npc), "kill", prog)
+                            end
                         elseif obj.kind == "loot" then
                             for _, npc in ipairs(obj.sources or {}) do
                                 put(wanted, Data:NpcName(npc), "loot", prog)

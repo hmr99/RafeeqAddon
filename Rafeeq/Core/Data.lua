@@ -173,7 +173,8 @@ end
 function Data:QuestName(id) return self.ready and QuestDB.Get(id, "name") or nil end
 
 ---------------------------------------------------------------------------
--- Quest objectives: list of { kind="kill"|"loot"|"object", id=, name=, points={...} }
+-- Quest objectives: list of { kind="kill"|"loot"|"object", id=, name=, text=, npcs=, points={...} }
+-- text = the objective's own wording when the quest has one; npcs = every mob of a kill-credit group
 ---------------------------------------------------------------------------
 local objCache = {}
 
@@ -186,12 +187,12 @@ function Data:QuestObjectives(questID)
     -- [1] creatures
     for _, row in ipairs(obj[1] or {}) do
         local npc = row[1]
-        list[#list + 1] = { kind = "kill", id = npc, name = self:NpcName(npc), points = self:NpcPoints(npc, 60) }
+        list[#list + 1] = { kind = "kill", id = npc, name = self:NpcName(npc), text = row[2], points = self:NpcPoints(npc, 60) }
     end
     -- [2] objects
     for _, row in ipairs(obj[2] or {}) do
         local o = row[1]
-        list[#list + 1] = { kind = "object", id = o, name = self:ObjectName(o), points = self:ObjectPoints(o, 60) }
+        list[#list + 1] = { kind = "object", id = o, name = self:ObjectName(o), text = row[2], points = self:ObjectPoints(o, 60) }
     end
     -- [3] items: where they drop
     for _, row in ipairs(obj[3] or {}) do
@@ -208,7 +209,7 @@ function Data:QuestObjectives(questID)
             objSources[#objSources + 1] = o
             for _, p in ipairs(self:ObjectPoints(o, 25)) do pts[#pts + 1] = p end
         end
-        list[#list + 1] = { kind = "loot", id = item, name = self:ItemName(item), points = pts,
+        list[#list + 1] = { kind = "loot", id = item, name = self:ItemName(item), text = row[2], points = pts,
             sources = sources, objSources = objSources }
     end
     -- [5] kill credit groups
@@ -220,11 +221,49 @@ function Data:QuestObjectives(questID)
                 if i > 8 then break end
                 for _, p in ipairs(self:NpcPoints(npc, 25)) do pts[#pts + 1] = p end
             end
-            list[#list + 1] = { kind = "kill", id = row[2] or npcs[1], name = self:NpcName(row[2] or npcs[1]), points = pts }
+            list[#list + 1] = { kind = "kill", id = row[2] or npcs[1], name = self:NpcName(row[2] or npcs[1]),
+                text = row[3], npcs = npcs, points = pts }
         end
     end
     objCache[questID] = list
     return list
+end
+
+-- Pair each objective with its line in the live quest log: returns { [objective] = { text=, finished= } }.
+-- Most lines contain the mob/item/object name. Some quests word them differently ("Servants of Grol
+-- Freed", "Kodos Tamed"): those match on the objective's own text, else on the lines nobody claimed.
+function Data:MatchObjectives(questID, lines)
+    local out, claimed, loose = {}, {}, {}
+    local function find(s)
+        if type(s) ~= "string" or s == "" then return nil end
+        s = s:lower()
+        local hit
+        for _, l in ipairs(lines) do
+            if l.text and l.text:lower():find(s, 1, true) then
+                claimed[l] = true
+                hit = hit or l
+            end
+        end
+        return hit
+    end
+    for _, obj in ipairs(self:QuestObjectives(questID)) do
+        out[obj] = find(obj.name) or find(obj.text)
+        if not out[obj] then loose[#loose + 1] = obj end
+    end
+    if #loose == 0 then return out end
+    local left, allDone = {}, true
+    for _, l in ipairs(lines) do
+        if l.text and l.text ~= "" and not claimed[l] then
+            left[#left + 1] = l
+            if not l.finished then allDone = false end
+        end
+    end
+    if #left == 0 then return out end
+    -- one of each: they belong together. Otherwise we cannot tell which is which: no progress text,
+    -- and the objectives stay needed until every unclaimed line is finished.
+    local shared = (#loose == 1 and #left == 1) and left[1] or { finished = allDone }
+    for _, obj in ipairs(loose) do out[obj] = shared end
+    return out
 end
 
 -- who to turn in to (first NPC or object name)

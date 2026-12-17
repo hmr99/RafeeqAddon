@@ -31,9 +31,12 @@ function Nav:QuestPoints(questID)
         or C_QuestLog.IsComplete and C_QuestLog.IsComplete(questID))
     if complete then return Data:FinisherPoints(questID), true end
     local need = unfinishedNames(questID)
+    local live = Data:MatchObjectives(questID, C_QuestLog and C_QuestLog.GetQuestObjectives
+        and C_QuestLog.GetQuestObjectives(questID) or {})
     local pts = {}
     for _, obj in ipairs(Data:QuestObjectives(questID)) do
-        local wanted = #need == 0
+        local line = live[obj]
+        local wanted = #need == 0 or (line ~= nil and not line.finished)
         if obj.name then
             local n = obj.name:lower()
             for _, t in ipairs(need) do
