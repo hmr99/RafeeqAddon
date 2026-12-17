@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.10.5-beta1 - 2026-12-17
+- Fixed: quests that word their objective differently (for example The Stagnant Oasis or The Stones That Bind Us) showed 'no data' on the arrow and had no map pins; they now guide you and show progress
+- Fixed: quests where any mob of a group counts (for example Kodo Roundup) now mark every one of those mobs
+
 ## v0.10.4-beta1 - 2026-12-13
 - Arrow: no more 'off course' alerts while on a flight path or running back as a ghost
 - Arrow: flying over a quest area no longer uses up the arrival alert you get when you really get there
