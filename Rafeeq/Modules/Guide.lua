@@ -35,14 +35,6 @@ local function progressOf(text)
     return text and text:match("(%d+%s*/%s*%d+)%s*$")
 end
 
-local function matchLive(name, live)
-    if not name then return nil end
-    local n = name:lower()
-    for _, o in ipairs(live) do
-        if o.text:lower():find(n, 1, true) then return o end
-    end
-end
-
 local function namesOf(ids, getter, max)
     local out, seen = {}, {}
     for _, id in ipairs(ids or {}) do
@@ -73,12 +65,12 @@ function Guide:Steps(questID)
         return list
     end
     local live = liveObjectives(questID)
-    local seen = {}
+    local seen, matched = {}, Data:MatchObjectives(questID, live)
     for _, obj in ipairs(Data:QuestObjectives(questID)) do
         local key = obj.kind .. ":" .. tostring(obj.id)
         if not seen[key] then
             seen[key] = true
-            local lo = matchLive(obj.name, live)
+            local lo = matched[obj]
             local step = { names = obj.name or "?", progress = lo and progressOf(lo.text), done = lo and lo.finished }
             if obj.kind == "kill" then
                 step.verb, step.npc = "GUIDE_KILL", obj.id

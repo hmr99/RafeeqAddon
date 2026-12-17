@@ -1237,6 +1237,68 @@ scenario("flight path and ghost run: no drift nagging, arrival kept for when you
     ns.Nav:Clear() W.advance(4)
 end)
 
+scenario("quests whose log text is not the mob's name: arrow, pins, card and marks still work", function()
+    -- Some quests word their objective their own way ("Servants of Razelikh Freed", "Test the Dried
+    -- Seeds") or count any mob of a group ("Kodos Tamed"). The name never appears in the log line, and
+    -- Rafeeq used to treat the objective as not needed: "no data" on the arrow, no pins, no progress.
+    if not qdbLoaded then return end
+    local saved = { log = W.log, plates = W.plates }
+    SlashCmdList.RAFEEQ("en")
+    local function play(id, title, lines)
+        W.log = { { questID = id, title = title, level = W.level, objectives = lines } }
+        W.fire("QUEST_LOG_UPDATE")
+        ns.Nav:SetQuest(id) W.advance(1)
+    end
+    local function pinsFor(id)
+        ns.Pins:MarkDirty()
+        local n = 0
+        for _, d in ipairs(ns.Pins:Collect()) do if d.questID == id then n = n + 1 end end
+        return n
+    end
+    local function marked(name)
+        W.plates = { nameplate1 = { name = name } }
+        W.fire("NAME_PLATE_UNIT_ADDED", "nameplate1") W.advance(1.2)
+        for _, f in ipairs(W.frames) do
+            if f._shown and f.glow and f._parent == W.plates.nameplate1.frame then return f end
+        end
+    end
+    -- object objective with its own wording
+    play(877, "The Stagnant Oasis", { { text = "Test the Dried Seeds: 0/1", finished = false } })
+    check(#ns.Nav:QuestPoints(877) > 0, "877: no points for a known objective")
+    check(not ns.Nav:Target().noData, "877: arrow says there is no data")
+    check(pinsFor(877) > 0, "877: no map pins")
+    -- four objectives in their own wording: the finished ones drop out, the others stay
+    local all = { { text = "Servants of Razelikh Freed: 0/1", finished = false }, { text = "Servants of Grol Freed: 0/1", finished = false },
+        { text = "Servants of Allistarj Freed: 0/1", finished = false }, { text = "Servants of Sevine Freed: 0/1", finished = false } }
+    play(2681, "The Stones That Bind Us", all)
+    local full = #ns.Nav:QuestPoints(2681)
+    check(full > 0, "2681: no points for known mobs")
+    all[1] = { text = "Servants of Razelikh Freed: 1/1", finished = true }
+    play(2681, "The Stones That Bind Us", all)
+    local less = #ns.Nav:QuestPoints(2681)
+    check(less > 0 and less < full, "2681: a finished objective still guides (" .. less .. "/" .. full .. ")")
+    check(textOf(RafeeqGuide):find("1/1", 1, true), "2681: card shows no progress")
+    check(not marked("Servant of Razelikh"), "2681: finished mob still marked")
+    local m = marked("Servant of Grol")
+    check(m and m.text:GetText() == "0/1", "2681: needed mob not marked with its progress")
+    -- any mob of a group counts; the log line names none of them
+    local group = QuestDB.Get(5561, "objectives")[5][1][1]
+    play(5561, "Kodo Roundup", { { text = "Kodos Tamed: 2/5", finished = false } })
+    check(#ns.Nav:QuestPoints(5561) > 0, "5561: no points for a group objective")
+    check(textOf(RafeeqGuide):find("2/5", 1, true), "5561: card shows no progress")
+    for _, npc in ipairs(group) do
+        check(marked(ns.Data:NpcName(npc)), "5561: not marked: " .. tostring(ns.Data:NpcName(npc)))
+    end
+    -- an ordinary quest is unchanged: only the unfinished objective guides
+    play(7, "Kobold Camp Cleanup", { { text = "Kobold Vermin slain: 4/10", finished = false } })
+    check(#ns.Nav:QuestPoints(7) > 0, "7: ordinary quest lost its points")
+    ns.Nav:Clear() ns.Guide:Close()
+    W.fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    W.log, W.plates = saved.log, saved.plates
+    W.fire("QUEST_LOG_UPDATE") W.advance(1)
+    SlashCmdList.RAFEEQ("ar")
+end)
+
 scenario("leaked globals (end of session)", function()
     for k in pairs(_G) do
         if not before[k] and not ALLOWED_GLOBALS[k] then check(false, "unexpected global: " .. tostring(k)) end
