@@ -157,6 +157,7 @@ function Nav:SetQuest(questID)
     syncWaypoint()
     syncGPS()
     self:Show()
+    if ns.Tracker and ns.Tracker.Update then ns.Tracker:Update() end -- keep the chosen quest in view
 end
 
 function Nav:Clear()

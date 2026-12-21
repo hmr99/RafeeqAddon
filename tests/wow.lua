@@ -181,6 +181,7 @@ function CreateFrame(kind, name, parent, template)
 end
 
 UIParent = newObject("Frame", "UIParent")
+UIParent._w, UIParent._h = 1366, 768 -- WoW's UI space at scale 1 is 768 units tall
 Minimap = newObject("Frame", "Minimap")
 Minimap._w, Minimap._h = 140, 140
 GameTooltip = newObject("Frame", "GameTooltip")

@@ -6,7 +6,10 @@ ns.Tracker = Tracker
 
 local WIDTH = 270
 local PAD = 8
-local MAX_LINES = 60
+-- vertical room: a quest title row is 18 px + 3 px gap, an objective line about 14 px
+local ROW_STEP, LINE_STEP, MORE_LINE = 21, 14, 16
+local MIN_BUDGET = 240   -- never squeeze the list below this, whatever the position
+local BOTTOM_ROOM = 70   -- footer, ETA and a margin above the bottom of the screen
 local GAME_FONT = STANDARD_TEXT_FONT
 
 ---------------------------------------------------------------------------
@@ -296,7 +299,7 @@ function Tracker:Update()
     for _, l in ipairs(lines) do l:Hide() end
 
     local y = -28
-    local nRow, nLine, used = 0, 0, 0
+    local nRow, nLine = 0, 0
     local quests, readyXP = 0, 0
     local width = WIDTH - PAD * 2
 
@@ -316,55 +319,121 @@ function Tracker:Update()
         l:SetTextColor(r, g, b)
         l:Show()
         y = y - math.max(l:GetStringHeight(), size) - 2
-        used = used + 1
     end
 
+    -- Room on screen: a full log (25 quests, several objectives each) used to grow the tracker far past
+    -- the bottom of the screen and silently drop the quests past a fixed line count. Now every quest
+    -- keeps its title row while there is room, objectives are shown while they fit, and the quest you
+    -- are guided to is never the one left out.
     local collapsedAll = ns.char.allCollapsed
+    local scale = ns.db.scale or 1
+    local top = frame.GetTop and frame:GetTop()
+    if not top then
+        local screenH = (UIParent.GetHeight and UIParent:GetHeight()) or 768
+        top = screenH / scale - 220
+    end
+    local budget = math.max(MIN_BUDGET, top - BOTTOM_ROOM)
+    local tgt = ns.Nav and ns.Nav.Target and ns.Nav:Target()
+    local guided = tgt and tgt.mode == "quest" and tgt.questID
+
+    local entries = {}
     local n = Q.NumEntries() or 0
     for i = 1, n do
         local e = Q.Entry(i)
-        if e and not e.isHeader and e.questID then
-            quests = quests + 1
-            local xp = ns.db.showXP and Q.RewardXP(e) or 0
-            if e.isComplete then readyXP = readyXP + xp end
+        if e and not e.isHeader and e.questID then entries[#entries + 1] = e end
+    end
+    quests = #entries
 
-            if not collapsedAll and used < MAX_LINES then
-                nRow = nRow + 1
-                local row = getRow(nRow)
-                row.questID = e.questID
-                row:ClearAllPoints()
-                row:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, y)
-                row:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, y)
-                local r, g, b = diffColor(e.level)
-                local mark = ns.char.collapsed[e.questID] and "+ " or ""
-                if ns.Suggest and ns.Suggest:IsNear(e.questID) then mark = "|cff44ff66>>|r " .. mark end
-                row.text:SetText(("%s[%d] %s"):format(mark, e.level or 0, e.title or "?"))
-                row.text:SetTextColor(r, g, b)
-                row.xp:SetText(xp > 0 and (fmtNum(xp) .. " xp") or "")
-                row:Show()
-                y = y - 18
-                used = used + 1
+    -- which quests get a row: as many as fit, the guided one always among them
+    local maxRows = math.max(1, math.floor((budget - 28 - MORE_LINE) / ROW_STEP))
+    local showRow, hidden = {}, 0
+    if quests > maxRows then
+        local kept, guidedKept = 0, false
+        for _, e in ipairs(entries) do
+            if kept < maxRows then
+                showRow[e.questID], kept = true, kept + 1
+                if e.questID == guided then guidedKept = true end
+            end
+        end
+        if guided and not guidedKept then
+            for i = maxRows, 1, -1 do -- give the last kept slot to the guided quest
+                local id = entries[i].questID
+                if showRow[id] then showRow[id] = nil break end
+            end
+            for _, e in ipairs(entries) do if e.questID == guided then showRow[guided] = true end end
+        end
+        hidden = quests - maxRows
+    else
+        for _, e in ipairs(entries) do showRow[e.questID] = true end
+    end
 
-                if not ns.char.collapsed[e.questID] then
-                    if e.isFailed then
-                        addLine(L("FAILED"), isAr and ns.ARABIC_FONT or GAME_FONT, 12, 1, 0.3, 0.3,
-                            isAr and "RIGHT" or "LEFT", 10)
-                    elseif e.isComplete then
-                        addLine(L("READY"), isAr and ns.ARABIC_FONT or GAME_FONT, 12, 0.3, 1, 0.4,
-                            isAr and "RIGHT" or "LEFT", 10)
-                    else
-                        for _, o in ipairs(Q.Objectives(e)) do
-                            if o.text and o.text ~= "" then
-                                local cr, cg, cb = 0.85, 0.85, 0.85
-                                if o.finished then cr, cg, cb = 0.45, 0.85, 0.45 end
-                                addLine("- " .. o.text, GAME_FONT, 12, cr, cg, cb, "LEFT", 10)
-                            end
+    local function objectiveLines(e)
+        if e.isFailed or e.isComplete then return 1 end
+        local c = 0
+        for _, o in ipairs(Q.Objectives(e)) do if o.text and o.text ~= "" then c = c + 1 end end
+        return c
+    end
+    -- rows still to come below the current one (each needs its title line)
+    local rowsLeft = 0
+    for _, e in ipairs(entries) do if showRow[e.questID] then rowsLeft = rowsLeft + 1 end end
+    -- the guided quest's objectives come first when room is short
+    local guidedLines = 0
+    for _, e in ipairs(entries) do
+        if e.questID == guided and showRow[guided] and not ns.char.collapsed[guided] then
+            guidedLines = objectiveLines(e) * LINE_STEP
+        end
+    end
+    local bottom = -budget + (hidden > 0 and MORE_LINE or 0)
+
+    for _, e in ipairs(entries) do
+        local xp = ns.db.showXP and Q.RewardXP(e) or 0
+        if e.isComplete then readyXP = readyXP + xp end
+
+        if not collapsedAll and showRow[e.questID] then
+            rowsLeft = rowsLeft - 1
+            nRow = nRow + 1
+            local row = getRow(nRow)
+            row.questID = e.questID
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, y)
+            row:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, y)
+            local r, g, b = diffColor(e.level)
+            local mark = ns.char.collapsed[e.questID] and "+ " or ""
+            if ns.Suggest and ns.Suggest:IsNear(e.questID) then mark = "|cff44ff66>>|r " .. mark end
+            row.text:SetText(("%s[%d] %s"):format(mark, e.level or 0, e.title or "?"))
+            row.text:SetTextColor(r, g, b)
+            row.xp:SetText(xp > 0 and (fmtNum(xp) .. " xp") or "")
+            row:Show()
+            y = y - 18
+
+            local isGuided = e.questID == guided
+            if isGuided then guidedLines = 0 end
+            local need = objectiveLines(e) * LINE_STEP
+            local after = rowsLeft * ROW_STEP + guidedLines
+            if not ns.char.collapsed[e.questID] and (y - need - after >= bottom or isGuided) then
+                if e.isFailed then
+                    addLine(L("FAILED"), isAr and ns.ARABIC_FONT or GAME_FONT, 12, 1, 0.3, 0.3,
+                        isAr and "RIGHT" or "LEFT", 10)
+                elseif e.isComplete then
+                    addLine(L("READY"), isAr and ns.ARABIC_FONT or GAME_FONT, 12, 0.3, 1, 0.4,
+                        isAr and "RIGHT" or "LEFT", 10)
+                else
+                    for _, o in ipairs(Q.Objectives(e)) do
+                        if o.text and o.text ~= "" then
+                            local cr, cg, cb = 0.85, 0.85, 0.85
+                            if o.finished then cr, cg, cb = 0.45, 0.85, 0.45 end
+                            addLine("- " .. o.text, GAME_FONT, 12, cr, cg, cb, "LEFT", 10)
                         end
                     end
                 end
-                y = y - 3
             end
+            y = y - 3
         end
+    end
+
+    if hidden > 0 and not collapsedAll then
+        addLine(L("MORE_QUESTS", hidden), isAr and ns.ARABIC_FONT or GAME_FONT, 12, 0.6, 0.6, 0.6,
+            isAr and "RIGHT" or "LEFT", 0)
     end
 
     count:SetText(("%d/%d"):format(quests, (MAX_QUESTS or C_QuestLog and C_QuestLog.GetMaxNumQuestsCanAccept
