@@ -1299,6 +1299,43 @@ scenario("quests whose log text is not the mob's name: arrow, pins, card and mar
     SlashCmdList.RAFEEQ("ar")
 end)
 
+scenario("full quest log (25/25, three objectives each): tracker stays usable", function()
+    -- A quester at the cap: 25 quests, most with several objectives. The tracker must keep the
+    -- count right, stay on screen, and keep the quest you are working on visible.
+    local saved = W.log
+    SlashCmdList.RAFEEQ("en")
+    local log = {}
+    for i = 1, 25 do
+        log[i] = { questID = 9000 + i, title = ("Full Log Quest %02d"):format(i), level = W.level, objectives = {
+            { text = ("Alpha %d: 0/5"):format(i), finished = false },
+            { text = ("Beta %d: 1/5"):format(i), finished = false },
+            { text = ("Gamma %d: 2/5"):format(i), finished = false } } }
+    end
+    log[25].questID, log[25].title = 7, "Kobold Camp Cleanup"
+    setLog(log)
+    local t = textOf(RafeeqTracker)
+    check(t:find("25/25", 1, true), "count is not 25/25")
+    check(t:find("Full Log Quest 01", 1, true), "first quest missing")
+    local h = RafeeqTracker:GetHeight() * (RafeeqTracker:GetScale() or 1)
+    check(h <= 768, ("tracker is %d px tall: runs off a 768 px screen"):format(h))
+    if qdbLoaded then
+        ns.Nav:SetQuest(7) W.advance(1)
+        t = textOf(RafeeqTracker)
+        check(t:find("Kobold Camp Cleanup", 1, true), "the quest you are guided to is cut from the tracker")
+        check(t:find("Kobold Vermin slain", 1, true) or t:find("Alpha 25", 1, true), "the guided quest lost its objectives")
+        h = RafeeqTracker:GetHeight() * (RafeeqTracker:GetScale() or 1)
+        check(h <= 768, ("with a guided quest the tracker is %d px tall"):format(h))
+    end
+    check(t:find("more quests", 1, true), "quests left out without saying so")
+    -- a short log is unchanged: every objective shown
+    setLog({ log[1], log[2] })
+    t = textOf(RafeeqTracker)
+    check(t:find("Gamma 2: 2/5", 1, true) and not t:find("more quests", 1, true), "a short log lost objectives")
+    if qdbLoaded then ns.Nav:Clear() end
+    setLog(saved)
+    SlashCmdList.RAFEEQ("ar")
+end)
+
 scenario("leaked globals (end of session)", function()
     for k in pairs(_G) do
         if not before[k] and not ALLOWED_GLOBALS[k] then check(false, "unexpected global: " .. tostring(k)) end
