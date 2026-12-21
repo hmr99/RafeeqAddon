@@ -239,3 +239,28 @@ Tests: 42/42 with QuestieDB, 42/42 without (1 scenario added today). Latest rele
   Migration to `GetLibQuestieDB` still waiting for Humaid. No Forever API change page after 1.60.1
   (1.60.2 is listed but has no page yet).
 - **Housekeeping** - branch deletion blocked by the proxy: `fix/custom-objective-text` can be deleted by hand.
+
+## 2026-12-21
+
+Tests: 43/43 with QuestieDB, 43/43 without (1 scenario added today). Latest release: v0.10.6-beta1.
+
+- **QA (new scenario)** - `full quest log (25/25, three objectives each): tracker stays usable` - bug -
+  `Rafeeq/Modules/Tracker.lua`: with a full log the tracker grew to ~1200 px, past the bottom of a
+  768-unit screen (pushing the suggestions panel off screen too), and silently dropped every quest past a
+  fixed 60-line count, including the quest the arrow guides to. Fixed: the list fits the room below the
+  tracker, titles first, objectives while they fit, the guided quest always kept with its objectives, and a
+  `+N more quests` line. Short logs unchanged. Emulator `UIParent` is now 1366x768.
+  [PR #14](https://github.com/hmr99/RafeeqAddon/pull/14), shipped in
+  [v0.10.6-beta1](https://github.com/hmr99/RafeeqAddon/releases/tag/v0.10.6-beta1) (CurseForge HTTP 200, file 10495073).
+- **QA (static review)** - `Tracker.lua`, `Navigation.lua`, `Locale.lua`: no new globals, no protected or
+  combat-time calls, Arabic line shaped after format via `L`, drawn with `ns.ARABIC_FONT`.
+- **GitHub issues** - none open, no new comments.
+- **CurseForge comments** - page could not be read (fetch permission not answered); nothing triaged.
+- **Upstream** - QuestieDB 05524ae: contract 7, min supported 1, new `plannedMinSupportedContract` = 1
+  (QuestieDB will warn players about addons below it; Rafeeq asks for 4), global warning still off, both
+  runs green. **Forever 1.60.2 is on the PTR** (TOC 16002): `C_SuperTrack` setters restricted on maps
+  that block position queries (instances) - Rafeeq calls `SetSuperTrackedUserWaypoint` inside `pcall`
+  (Navigation.lua:92, :121, the once-a-second keep-alive) and `SetSuperTrackedQuestID` unguarded only in
+  the no-data fallback (Tracker.lua:236); `C_Navigation` APIs removed and `UnitFullName` secret - Rafeeq
+  uses neither. The TOC needs `16002` when 1.60.2 goes live.
+- **Housekeeping** - branch deletion blocked by the proxy: `fix/full-log-tracker` can be deleted by hand.
