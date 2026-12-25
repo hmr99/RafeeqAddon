@@ -236,7 +236,8 @@ local function getRow(i)
             -- plain click = choose this quest: card + arrow + diamond + AzerothGPS route
             ns.Nav:SetQuest(id)
         elseif C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
-            C_SuperTrack.SetSuperTrackedQuestID(id)
+            -- Forever 1.60.2 restricts super-track setters in instances: a refused call must not raise
+            pcall(C_SuperTrack.SetSuperTrackedQuestID, id)
         else
             ns.char.collapsed[id] = not ns.char.collapsed[id] or nil
             Tracker:Update()

@@ -382,10 +382,16 @@ C_Map.HasUserWaypoint = function() return W.waypoint ~= nil end
 C_Map.CanSetUserWaypointOnMap = function(map) return map ~= 99999 end
 function SetCVar(k, v) W.cvars[k] = tostring(v) end
 -- as in the game: one thing is super-tracked at a time, so tracking a quest drops the waypoint's diamond
+-- Forever 1.60.2 (PTR): "C_SuperTrack setters are restricted when invoked on maps that block access to
+-- unit position queries" (instances). W.forever1602 turns that rule on; a restricted call raises an error.
+local function superTrackGate()
+    W.superTrackCalls = (W.superTrackCalls or 0) + 1
+    if W.forever1602 and W.instance then error("C_SuperTrack setter is restricted on this map", 3) end
+end
 C_SuperTrack = {
-    SetSuperTrackedQuestID = function(id) W.superTracked = id if id and id ~= 0 then W.superTrackedWaypoint = false end end,
+    SetSuperTrackedQuestID = function(id) superTrackGate() W.superTracked = id if id and id ~= 0 then W.superTrackedWaypoint = false end end,
     GetSuperTrackedQuestID = function() return W.superTracked or 0 end,
-    SetSuperTrackedUserWaypoint = function(on) W.superTrackedWaypoint = on if on then W.superTracked = 0 end end,
+    SetSuperTrackedUserWaypoint = function(on) superTrackGate() W.superTrackedWaypoint = on if on then W.superTracked = 0 end end,
     IsSuperTrackingUserWaypoint = function() return W.superTrackedWaypoint == true and W.waypoint ~= nil end,
 }
 
