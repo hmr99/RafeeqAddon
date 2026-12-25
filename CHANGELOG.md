@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.10.7-beta1 - 2026-12-25
+- Clicking a quest in the tracker inside a dungeon no longer throws a Lua error on WoW: Forever 1.60.2 (no quest data installed).
+
 ## v0.10.6-beta1 - 2026-12-21
 - Full quest log: the tracker now stays on screen, keeps the quest you are guided to in view (with its objectives), and says how many quests did not fit.
 
