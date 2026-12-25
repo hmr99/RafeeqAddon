@@ -1336,6 +1336,38 @@ scenario("full quest log (25/25, three objectives each): tracker stays usable", 
     SlashCmdList.RAFEEQ("ar")
 end)
 
+scenario("Forever 1.60.2 in a dungeon: super-track setters are restricted, nothing breaks", function()
+    -- 1.60.2 restricts C_SuperTrack setters on maps without unit positions (instances). A player with the
+    -- arrow and the in-world diamond on walks into a dungeon, waits, clicks quests in the tracker (with and
+    -- without quest data), then walks out: no Lua error, and the diamond comes back outside.
+    local saved = { map = W.map, px = W.px, py = W.py, log = W.log, ready = ns.Data and ns.Data.ready }
+    W.forever1602 = true
+    W.map, W.px, W.py = 1429, 0.48, 0.42
+    W.log = { { questID = 7, title = "Kobold Camp Cleanup", level = 2, objectives = {} } }
+    W.fire("QUEST_LOG_UPDATE") W.advance(0.5)
+    if qdbLoaded then ns.Nav:SetQuest(7) W.advance(2.5) end
+    W.inInstance, W.instance, W.map = true, true, 291
+    W.fire("PLAYER_ENTERING_WORLD") W.fire("ZONE_CHANGED_NEW_AREA") W.advance(5)
+    local row
+    for _, f in ipairs(W.frames) do if f.questID == 7 and f._kind == "Button" and f:IsShown() then row = f end end
+    check(row, "quest row button not found")
+    if row then
+        row:Click("LeftButton")
+        if ns.Data then ns.Data.ready = false end -- the no-data path hands the quest to the game's super-track
+        row:Click("LeftButton")
+        if ns.Data then ns.Data.ready = saved.ready end
+    end
+    W.inInstance, W.instance, W.map = false, false, 1429
+    W.fire("PLAYER_ENTERING_WORLD") W.fire("ZONE_CHANGED_NEW_AREA") W.advance(3)
+    if qdbLoaded and ns.db.worldMarker then
+        check(W.waypoint ~= nil and W.superTrackedWaypoint == true, "diamond did not come back after leaving the dungeon")
+    end
+    W.forever1602 = nil
+    if ns.Nav then ns.Nav:Clear() end
+    W.map, W.px, W.py, W.log = saved.map, saved.px, saved.py, saved.log
+    W.fire("QUEST_LOG_UPDATE") W.advance(0.5)
+end)
+
 scenario("leaked globals (end of session)", function()
     for k in pairs(_G) do
         if not before[k] and not ALLOWED_GLOBALS[k] then check(false, "unexpected global: " .. tostring(k)) end
