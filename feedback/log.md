@@ -264,3 +264,24 @@ Tests: 43/43 with QuestieDB, 43/43 without (1 scenario added today). Latest rele
   the no-data fallback (Tracker.lua:236); `C_Navigation` APIs removed and `UnitFullName` secret - Rafeeq
   uses neither. The TOC needs `16002` when 1.60.2 goes live.
 - **Housekeeping** - branch deletion blocked by the proxy: `fix/full-log-tracker` can be deleted by hand.
+
+## 2026-12-25
+
+Tests: 44/44 with QuestieDB, 44/44 without (1 scenario added today). Latest release: v0.10.7-beta1.
+
+- **QA (new scenario)** - `Forever 1.60.2 in a dungeon: super-track setters are restricted, nothing breaks` -
+  bug (upcoming patch) - `Rafeeq/Modules/Tracker.lua`: the no-data click fallback called
+  `C_SuperTrack.SetSuperTrackedQuestID` unguarded; 1.60.2 restricts super-track setters in instances, so a
+  quest click in a dungeon would raise. Now in `pcall`, like the Navigation setters. Emulator models the rule
+  behind `W.forever1602`. [PR #15](https://github.com/hmr99/RafeeqAddon/pull/15), shipped in
+  [v0.10.7-beta1](https://github.com/hmr99/RafeeqAddon/releases/tag/v0.10.7-beta1) (CurseForge HTTP 200, file 10593796).
+- **QA (static review)** - `Tracker.lua`: no new globals, no protected or combat-time calls. Navigation's
+  setters were already in `pcall`; the diamond came back after leaving the dungeon.
+- **GitHub issues** - none open, no new comments.
+- **CurseForge comments** - page could not be read (fetch permission not answered); nothing triaged.
+- **Upstream** - QuestieDB 3bd0486: contract 7, min supported 1, planned min 1, global warning still off,
+  both runs green. Forever 1.60.2 still PTR (build 71567, TOC 16002). New since last check:
+  `C_QuestLog.GetDistanceSqToQuest` returns nothing in instances (Rafeeq does not use it);
+  `SuperTrackedFrame` internals moved to the secure environment (Rafeeq does not touch it). TOC needs
+  `16002` when 1.60.2 goes live.
+- **Housekeeping** - branch deletion blocked by the proxy: `fix/supertrack-instance` can be deleted by hand.
